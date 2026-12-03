@@ -27,6 +27,7 @@ export function HoloPanel({
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96, y: 8 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
+      data-holo-block="true"
       className={`holo-panel relative flex flex-col overflow-hidden rounded-xl ${className}`}
     >
       {/* Glowing HUD corner brackets */}

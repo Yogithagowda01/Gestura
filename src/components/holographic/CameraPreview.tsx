@@ -103,7 +103,7 @@ export function CameraPreview() {
   }
 
   return (
-    <div className="holo-panel relative w-60 overflow-hidden rounded-xl">
+    <div data-holo-block="true" className="holo-panel relative w-60 overflow-hidden rounded-xl">
       {/* Preview Header */}
       <div className="flex items-center justify-between border-b border-cyan-500/20 bg-slate-950/60 px-2.5 py-1.5">
         <div className="flex items-center gap-1.5">

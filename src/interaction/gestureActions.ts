@@ -1,4 +1,4 @@
-import { useInteractionStore, HOLO_OBJECTS } from '../store/interactionStore'
+import { useInteractionStore } from '../store/interactionStore'
 import { clamp } from '../utils/smoothing'
 import { GestureKind } from '../vision/gestureTypes'
 import type { GestureResult } from '../vision/gestureTypes'
@@ -38,12 +38,8 @@ export function applyGestureActions(
     }
   }
 
-  // Swipe: cycle through 3D objects or workspace views
-  if (result.swipeDirection) {
-    const dir = result.swipeDirection === 'right' ? 1 : -1
-    store.cycleObject(dir)
-    const nextId = useInteractionStore.getState().selectedObjectId
-    store.pushToast(`Switched target: ${HOLO_OBJECTS[nextId].name}`)
+  if (result.gesture === GestureKind.THUMBS_DOWN) {
+    return
   }
 
   // Continuous Zoom (Two-Finger Zoom)

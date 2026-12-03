@@ -5,7 +5,7 @@ import type {
   GestureResult,
   HandTrackingFrame,
 } from './gestureTypes'
-import { computeFrameMetrics, distance2D, LANDMARK } from './landmarkUtils'
+import { computeFrameMetrics, distance2D, LANDMARK, thumbsDownConfidence } from './landmarkUtils'
 
 interface PalmHistorySample {
   x: number
@@ -21,7 +21,10 @@ export class GestureRecognizer {
 
   private openPalmCooldownUntil = 0
   private openPalmAlreadyTriggeredInHold = false
+  private thumbsDownCooldownUntil = 0
+  private thumbsDownArmed = true
   private swipeCooldownUntil = 0
+  private pinchRearmAt = 0
 
   private palmHistory: PalmHistorySample[] = []
   private prevZoomRatio: number | null = null
@@ -36,7 +39,10 @@ export class GestureRecognizer {
     this.candidateFrames = 0
     this.openPalmCooldownUntil = 0
     this.openPalmAlreadyTriggeredInHold = false
+    this.thumbsDownCooldownUntil = 0
+    this.thumbsDownArmed = true
     this.swipeCooldownUntil = 0
+    this.pinchRearmAt = 0
     this.palmHistory = []
     this.prevZoomRatio = null
     this.prevPalmOrient = null
@@ -54,6 +60,8 @@ export class GestureRecognizer {
       rotationDelta: { x: 0, y: 0, z: 0 },
       swipeDirection: null,
       openPalmTriggered: false,
+      thumbsDownTriggered: false,
+      aimLocked: false,
       metrics: null,
     }
 
@@ -66,6 +74,7 @@ export class GestureRecognizer {
       this.candidateGesture = GestureKind.NONE
       this.candidateFrames = 0
       this.openPalmAlreadyTriggeredInHold = false
+      this.thumbsDownArmed = true
       this.prevZoomRatio = null
       this.prevPalmOrient = null
       this.palmHistory = []
@@ -79,9 +88,10 @@ export class GestureRecognizer {
     const sens = clamp(sensitivity, 0.6, 1.6)
     const now = frame.timestamp
 
-    // 1. Pinch detection with explicit start/release hysteresis
-    const pinchStartThresh = 0.34 * sens
-    const pinchReleaseThresh = 0.49 * sens
+    // 1. Pinch detection with separate press and release thresholds.
+    // The gap stops a hovering pinch from flickering into repeated clicks.
+    const pinchStartThresh = 0.3 * sens
+    const pinchReleaseThresh = 0.52 * sens
 
     // Distinguish pinch from closed fist: in a pinch, index tip reaches forward (away from wrist/MCP)
     // rather than being curled tightly into the palm
@@ -95,15 +105,21 @@ export class GestureRecognizer {
       metrics.fingerExtensions.pinky < 0.26 &&
       indexReach < 0.56
 
+    const thumbsDownScore = thumbsDownConfidence(landmarks, metrics)
+
     const wasPinching = this.isPinching
     if (!wasPinching) {
-      if (metrics.pinchDistanceRatio < pinchStartThresh && !isFistLike) {
+      if (
+        now >= this.pinchRearmAt &&
+        metrics.pinchDistanceRatio < pinchStartThresh &&
+        !isFistLike &&
+        thumbsDownScore === null
+      ) {
         this.isPinching = true
       }
-    } else {
-      if (metrics.pinchDistanceRatio > pinchReleaseThresh || isFistLike) {
-        this.isPinching = false
-      }
+    } else if (metrics.pinchDistanceRatio > pinchReleaseThresh || isFistLike || thumbsDownScore !== null) {
+      this.isPinching = false
+      this.pinchRearmAt = now + 200
     }
 
     const pinchJustStarted = !wasPinching && this.isPinching
@@ -122,6 +138,7 @@ export class GestureRecognizer {
       metrics,
       isFistLike,
       pinchStartThresh,
+      thumbsDownScore,
     )
 
     // Debounce discrete posture switches (pinch & fist respond fast: 2 frames; others 3 frames)
@@ -150,6 +167,7 @@ export class GestureRecognizer {
     let finalGesture = this.stableGesture
     let swipeDirection: 'left' | 'right' | null = null
     let openPalmTriggered = false
+    let thumbsDownTriggered = false
     let zoomDelta = 0
     const rotationDelta = { x: 0, y: 0, z: 0 }
 
@@ -196,6 +214,25 @@ export class GestureRecognizer {
     } else if (finalGesture !== GestureKind.HAND_ROTATE) {
       this.openPalmAlreadyTriggeredInHold = false
     }
+
+    if (finalGesture === GestureKind.THUMBS_DOWN) {
+      if (this.thumbsDownArmed && now >= this.thumbsDownCooldownUntil) {
+        thumbsDownTriggered = true
+        this.thumbsDownArmed = false
+        this.thumbsDownCooldownUntil = now + 900
+      }
+    } else {
+      this.thumbsDownArmed = true
+    }
+
+    const aimLocked =
+      this.isPinching ||
+      (metrics.pinchDistanceRatio < pinchStartThresh + 0.16 &&
+        metrics.fingerExtensions.index > 0.48 &&
+        !isFistLike &&
+        thumbsDownScore === null &&
+        finalGesture !== GestureKind.OPEN_PALM &&
+        finalGesture !== GestureKind.TWO_FINGER_ZOOM)
 
     // 6. Two-finger continuous zoom (Index + Middle extended, Ring + Pinky folded)
     if (finalGesture === GestureKind.TWO_FINGER_ZOOM) {
@@ -269,6 +306,8 @@ export class GestureRecognizer {
       rotationDelta,
       swipeDirection,
       openPalmTriggered,
+      thumbsDownTriggered,
+      aimLocked,
       metrics,
     }
   }
@@ -277,6 +316,7 @@ export class GestureRecognizer {
     metrics: GestureFrameMetrics,
     isFistLike: boolean,
     pinchThreshold: number,
+    thumbsDownScore: number | null,
   ): { rawGesture: GestureKind; confidence: number } {
     const ext = metrics.fingerExtensions
 
@@ -286,7 +326,12 @@ export class GestureRecognizer {
       return { rawGesture: GestureKind.PINCH, confidence: conf }
     }
 
-    // Priority 2: Closed Fist (all 4 fingers curled tightly, distinct from pinch)
+    // Priority 2: Thumbs down cancels or releases the current interaction
+    if (thumbsDownScore !== null) {
+      return { rawGesture: GestureKind.THUMBS_DOWN, confidence: thumbsDownScore }
+    }
+
+    // Priority 3: Closed Fist (all 4 fingers curled tightly, distinct from pinch)
     if (isFistLike) {
       const avgFold =
         1 - (ext.index + ext.middle + ext.ring + ext.pinky) / 4

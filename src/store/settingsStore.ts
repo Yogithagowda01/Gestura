@@ -48,6 +48,14 @@ const DEFAULT_SETTINGS = {
   onboardingCompleted: false,
 }
 
+const SETTINGS_STORAGE_KEY = 'gestura-holo-settings-v1'
+const LEGACY_SETTINGS_STORAGE_KEY = 'aether-holo-settings-v1'
+
+if (typeof localStorage !== 'undefined' && !localStorage.getItem(SETTINGS_STORAGE_KEY)) {
+  const legacy = localStorage.getItem(LEGACY_SETTINGS_STORAGE_KEY)
+  if (legacy) localStorage.setItem(SETTINGS_STORAGE_KEY, legacy)
+}
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
@@ -74,7 +82,7 @@ export const useSettingsStore = create<SettingsState>()(
       resetSettings: () => set({ ...DEFAULT_SETTINGS }),
     }),
     {
-      name: 'aether-holo-settings-v1',
+      name: SETTINGS_STORAGE_KEY,
       // Only persist explicit scalar configuration & calibration bounds, never camera frames or biometric landmarks
       partialize: (state) => ({
         selectedCameraId: state.selectedCameraId,
