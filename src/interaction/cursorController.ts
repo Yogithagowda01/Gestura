@@ -121,7 +121,7 @@ export class CursorController {
     this.pinToElement(next, activate)
     return {
       absorbed: true,
-      label: next.dataset.holoLabel ?? next.textContent?.trim() || null,
+      label: (next.dataset.holoLabel ?? next.textContent?.trim()) || null,
     }
   }
 
@@ -154,6 +154,8 @@ export class CursorController {
     if (!indexTip || typeof window === 'undefined') {
       this.clearHover()
       this.clearPressed()
+      this.clearFocus()
+      this.activeSliderEl = null
       this.pinActive = false
       this.pinnedEl = null
       return {
@@ -189,6 +191,7 @@ export class CursorController {
         }
       }
     }
+    if (!this.pinActive) this.clearFocus()
 
     const followHand = allowMove && !this.pinActive
     if (!this.hasPosition) {
@@ -271,12 +274,13 @@ export class CursorController {
     this.lastUiActivateAt = now
     return {
       hitUI: true,
-      label: target.dataset.holoLabel ?? target.textContent?.trim() || 'Control',
+      label: (target.dataset.holoLabel ?? target.textContent?.trim()) || 'Control',
     }
   }
 
   handlePinchRelease(): void {
     this.clearPressed()
+    this.clearFocus()
     this.activeSliderEl = null
   }
 

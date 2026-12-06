@@ -58,7 +58,7 @@ export function RightInspectorPanel() {
       icon={<Crosshair className="h-4 w-4" />}
       onClose={() => setRightInspectorOpen(false)}
       closeLabel="Collapse Inspector"
-      className="pointer-events-auto w-72"
+      className="pointer-events-auto w-72 max-h-full"
     >
       {/* Target Header + Switcher */}
       <div className="rounded-lg border border-cyan-500/25 bg-slate-950/60 p-3">
@@ -83,6 +83,7 @@ export function RightInspectorPanel() {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="inspector-controls"
             data-holo-label="Previous Model"
             onClick={() => cycleObject(-1)}
             className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-cyan-500/30 bg-slate-900/70 py-1.5 text-xs text-cyan-200 hover:border-cyan-400"
@@ -93,6 +94,7 @@ export function RightInspectorPanel() {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="inspector-controls"
             data-holo-label="Next Model"
             onClick={() => cycleObject(1)}
             className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-cyan-500/30 bg-slate-900/70 py-1.5 text-xs text-cyan-200 hover:border-cyan-400"
@@ -119,6 +121,7 @@ export function RightInspectorPanel() {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="inspector-controls"
             data-holo-label="Rotate Left"
             onClick={() =>
               updateSelectedTransform((p) => ({
@@ -134,6 +137,7 @@ export function RightInspectorPanel() {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="inspector-controls"
             data-holo-label="Tilt Up"
             onClick={() =>
               updateSelectedTransform((p) => ({
@@ -148,6 +152,7 @@ export function RightInspectorPanel() {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="inspector-controls"
             data-holo-label="Rotate Right"
             onClick={() =>
               updateSelectedTransform((p) => ({
@@ -177,6 +182,7 @@ export function RightInspectorPanel() {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="inspector-controls"
             data-holo-label="Zoom Out"
             onClick={() =>
               updateSelectedTransform((p) => ({ zoom: p.zoom - 0.15 }))
@@ -189,6 +195,7 @@ export function RightInspectorPanel() {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="inspector-controls"
             data-holo-label="Zoom In"
             onClick={() =>
               updateSelectedTransform((p) => ({ zoom: p.zoom + 0.15 }))
@@ -223,6 +230,7 @@ export function RightInspectorPanel() {
       <button
         type="button"
         data-holo-interactive="true"
+        data-holo-swipe-group="inspector-controls"
         data-holo-label="Reset Transform"
         onClick={resetSelectedTransform}
         className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-amber-400/40 bg-amber-500/10 py-2 text-xs font-medium text-amber-200 hover:border-amber-300 hover:bg-amber-500/20"

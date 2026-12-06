@@ -64,6 +64,7 @@ export function SettingsPanel({ onSwitchCamera }: SettingsPanelProps) {
                     key={cam.deviceId}
                     type="button"
                     data-holo-interactive="true"
+                    data-holo-swipe-group="settings-controls"
                     data-holo-label={`Select ${cam.label}`}
                     onClick={() => onSwitchCamera(cam.deviceId)}
                     className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs transition ${
@@ -152,6 +153,7 @@ export function SettingsPanel({ onSwitchCamera }: SettingsPanelProps) {
             <button
               type="button"
               data-holo-interactive="true"
+              data-holo-swipe-group="settings-controls"
               data-holo-label="Recalibrate Hand Zone"
               onClick={() => interactionManager.beginCalibration()}
               disabled={calibrating}
@@ -168,6 +170,7 @@ export function SettingsPanel({ onSwitchCamera }: SettingsPanelProps) {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="settings-controls"
             data-holo-label="Open Gesture Reference"
             onClick={() => setActiveSection('guide')}
             className="flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-500/35 bg-slate-900/70 px-3.5 py-2 text-xs text-cyan-200 hover:border-cyan-400"
@@ -179,6 +182,7 @@ export function SettingsPanel({ onSwitchCamera }: SettingsPanelProps) {
           <button
             type="button"
             data-holo-interactive="true"
+            data-holo-swipe-group="settings-controls"
             data-holo-label="Reset Interaction Settings"
             onClick={() => {
               resetSettings()
@@ -208,6 +212,7 @@ function ToggleButton({
     <button
       type="button"
       data-holo-interactive="true"
+      data-holo-swipe-group="settings-controls"
       data-holo-label={label}
       onClick={onClick}
       className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-xs transition ${
@@ -250,6 +255,7 @@ function SliderControl({
       <input
         type="range"
         data-holo-interactive="true"
+        data-holo-swipe-group="settings-controls"
         data-holo-label={label}
         min={min}
         max={max}

@@ -42,6 +42,8 @@ export function ObjectLibraryPanel() {
               key={id}
               type="button"
               data-holo-interactive="true"
+              data-holo-object={id}
+              data-holo-swipe="objects"
               data-holo-label={`Load ${item.name}`}
               onClick={() => {
                 selectObject(id)
@@ -105,6 +107,8 @@ export function ObjectLibraryPanel() {
                 key={env.id}
                 type="button"
                 data-holo-interactive="true"
+                data-holo-swipe-group="library-environments"
+                data-holo-swipe-mode="apply"
                 data-holo-label={`Environment ${env.name}`}
                 onClick={() => setEnvironmentPreset(env.id)}
                 className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg border py-2 text-xs font-medium transition ${

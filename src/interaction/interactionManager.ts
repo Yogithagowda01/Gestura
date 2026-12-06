@@ -40,6 +40,7 @@ export class InteractionManager {
   private lastReportedGesture: GestureKind = GestureKind.NONE
   private lastReportedHandDetected = false
   private lastHoverLabel: string | null = null
+  private mouseFallbackActive = false
 
   private calibrationSamples: Array<{ x: number; y: number; palmSize: number }> = []
   private latestFrame: HandTrackingFrame | null = null
@@ -95,6 +96,7 @@ export class InteractionManager {
       zoomDelta: 0,
       lastSyncAt: 0,
     }
+    this.mouseFallbackActive = false
   }
 
   processFrame(frame: HandTrackingFrame): void {
@@ -103,13 +105,48 @@ export class InteractionManager {
     const settings = useSettingsStore.getState()
     const store = useInteractionStore.getState()
 
-    // In mouse fallback mode, ignore webcam gesture triggers while still letting preview draw if enabled
+    // Keep the preview live in mouse mode, but release any stale gesture interaction.
     if (settings.mouseFallbackMode) {
+      if (!this.mouseFallbackActive) {
+        this.reset()
+        this.latestFrame = frame
+        this.mouseFallbackActive = true
+        this.calibrationSamples = []
+        store.setCalibrating(false)
+        store.setIsGrabbing3D(false)
+        store.setHoveredElementLabel(null)
+        store.setTrackingTelemetry({
+          trackingStatus: 'idle',
+          handDetected: false,
+          handedness: 'Unknown',
+          currentGesture: GestureKind.NONE,
+          gestureConfidence: 0,
+          isPausedByFist: false,
+        })
+        this.lastReportedGesture = GestureKind.NONE
+        this.lastReportedHandDetected = false
+        this.lastHoverLabel = null
+      }
+
+      const cursorState = this.cursorController.updateFromLandmark(
+        null,
+        settings.calibration,
+        settings.pointerSensitivity,
+        settings.cursorSmoothing,
+        false,
+        false,
+        false,
+        false,
+      )
+      for (const listener of this.cursorListeners) {
+        listener(cursorState)
+      }
       for (const listener of this.frameListeners) {
         listener(frame, GestureKind.NONE)
       }
       return
     }
+    this.mouseFallbackActive = false
 
     const gestureResult = this.recognizer.process(frame, settings.gestureSensitivity)
 

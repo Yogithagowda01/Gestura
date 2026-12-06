@@ -10,6 +10,10 @@ export function VirtualCursor() {
   const labelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (mouseFallbackMode && containerRef.current) {
+      containerRef.current.style.opacity = '0'
+    }
+
     const unsubscribe = interactionManager.subscribeCursor((state) => {
       const el = containerRef.current
       const ring = ringRef.current
@@ -25,21 +29,26 @@ export function VirtualCursor() {
       el.style.opacity = '1'
       el.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`
 
-      if (state.gesturePaused) {
-        ring.style.borderColor = 'rgba(251, 191, 36, 0.9)'
+      if (state.mood === 'paused') {
+        ring.style.borderColor = 'rgba(251, 191, 36, 0.95)'
         ring.style.transform = 'translate(-50%, -50%) scale(0.9)'
-        ring.style.boxShadow = '0 0 18px rgba(251, 191, 36, 0.5)'
+        ring.style.boxShadow = '0 0 18px rgba(251, 191, 36, 0.55)'
         dot.style.backgroundColor = '#fbbf24'
-      } else if (state.isPinching) {
-        ring.style.borderColor = 'rgba(52, 211, 153, 0.95)'
-        ring.style.transform = 'translate(-50%, -50%) scale(0.65)'
-        ring.style.boxShadow = '0 0 24px rgba(52, 211, 153, 0.75)'
+      } else if (state.mood === 'cancel') {
+        ring.style.borderColor = 'rgba(251, 113, 133, 0.95)'
+        ring.style.transform = 'translate(-50%, -50%) scale(0.8)'
+        ring.style.boxShadow = '0 0 22px rgba(251, 113, 133, 0.7)'
+        dot.style.backgroundColor = '#fb7185'
+      } else if (state.mood === 'pinch') {
+        ring.style.borderColor = 'rgba(52, 211, 153, 0.98)'
+        ring.style.transform = 'translate(-50%, -50%) scale(0.62)'
+        ring.style.boxShadow = '0 0 26px rgba(52, 211, 153, 0.8)'
         dot.style.backgroundColor = '#34d399'
-      } else if (state.isHoveringUI) {
-        ring.style.borderColor = 'rgba(56, 239, 255, 0.95)'
-        ring.style.transform = 'translate(-50%, -50%) scale(1.2)'
-        ring.style.boxShadow = '0 0 22px rgba(34, 211, 238, 0.65)'
-        dot.style.backgroundColor = '#67e8f9'
+      } else if (state.mood === 'target') {
+        ring.style.borderColor = 'rgba(165, 243, 252, 1)'
+        ring.style.transform = 'translate(-50%, -50%) scale(1.28)'
+        ring.style.boxShadow = '0 0 26px rgba(34, 211, 238, 0.85)'
+        dot.style.backgroundColor = '#ecfeff'
       } else {
         ring.style.borderColor = 'rgba(34, 211, 238, 0.85)'
         ring.style.transform = 'translate(-50%, -50%) scale(1)'
@@ -47,14 +56,17 @@ export function VirtualCursor() {
         dot.style.backgroundColor = '#22d3ee'
       }
 
-      if (state.gesturePaused) {
-        label.textContent = 'PAUSED (FIST)'
+      if (state.mood === 'paused') {
+        label.textContent = 'PAUSED'
+        label.style.opacity = '1'
+      } else if (state.mood === 'cancel') {
+        label.textContent = 'CANCEL'
         label.style.opacity = '1'
       } else if (state.hoverLabel) {
-        label.textContent = state.hoverLabel
+        label.textContent = state.mood === 'pinch' ? `SELECTED · ${state.hoverLabel}` : `TARGET · ${state.hoverLabel}`
         label.style.opacity = '1'
-      } else if (state.isPinching) {
-        label.textContent = 'PINCH ACTIVE'
+      } else if (state.mood === 'pinch') {
+        label.textContent = 'GRAB 3D'
         label.style.opacity = '1'
       } else {
         label.style.opacity = '0'

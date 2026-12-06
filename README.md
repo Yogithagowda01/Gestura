@@ -1,4 +1,4 @@
-# AETHER // Smart Gesture-Controlled Virtual Holographic Interface
+# GESTURA // Smart Gesture-Controlled Virtual Holographic Interface
 
 A browser-based prototype of a futuristic spatial computing workspace controlled in real time using natural hand gestures captured from a standard laptop webcam—no external sensors, VR headsets, voice recognition, or backend AI APIs required.
 
@@ -12,14 +12,14 @@ A browser-based prototype of a futuristic spatial computing workspace controlled
   - **Index Finger Pointing**: Moves the glowing holographic virtual cursor across screen coordinates.
   - **Pinch (Thumb + Index)**: Selects UI controls, scrubs settings sliders, or grabs the 3D scene (with separate start/release thresholds).
   - **Two-Finger Zoom (Index + Middle)**: Continuously zooms the active 3D model based on fingertip distance changes.
-  - **Horizontal Swipe**: Cycles through the 4 interactive 3D models with velocity & cooldown guards.
+  - **Horizontal Swipe**: Cycles through 3D models or browses the targeted navigation, environment, settings, and inspector control group with velocity & cooldown guards.
   - **Hand Rotation**: Rotates the selected 3D model proportionally to palm orientation tilt/roll or pinch-drag motion.
   - **Closed Fist**: Pauses/cancels active manipulation without conflicting with pinch.
 - **Interactive 3D Explorer (`Three.js` + `@react-three/fiber` + `@react-three/drei`)**:
   - **Terra Orbital Telemetry**: Procedural Earth globe with atmospheric shell and orbiting satellites.
   - **Hyper-Icosahedron Core**: Subdivided polyhedron with dual counter-rotating gimbal rings.
   - **Crystalline Lattice H2O-X**: 13-atom 3D molecular cluster with covalent bond struts and electron orbitals.
-  - **Aether Mk-IV Reactor**: Mechanical turbine assembly with 12 pitched rotor blades and stator rings.
+  - **Gestura Mk-IV Reactor**: Mechanical turbine assembly with 12 pitched rotor blades and stator rings.
   - **3 Virtual Environments**: Deep Space, Cyber Grid, and Orbital Lab.
 - **Floating Holographic HUD**: Translucent glass panels, live FPS/telemetry System Dashboard (reporting only genuine browser-exposed metrics), Object Library, Calibration & Settings (persisted in `localStorage` without storing video frames), Normal/Debug 21-point skeleton camera preview, Onboarding Quickstart, and **Mouse Fallback Mode**.
 
