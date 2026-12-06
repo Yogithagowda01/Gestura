@@ -108,27 +108,7 @@ npm run lint
 npm run preview
 ```
 
-Open the local URL printed by Vite (typically `http://localhost:5173`) in your browser. Webcam access requires `localhost` or `https://` secure context.
-
----
-
-## Deploy to Vercel
-
-The repository includes `vercel.json` with the Vite build and static output settings. To deploy:
-
-1. Import this GitHub repository in the [Vercel dashboard](https://vercel.com/new).
-2. Keep the project root set to the repository root. Vercel uses `npm ci`, `npm run build`, and the `dist` output directory.
-3. Deploy. Vercel will create preview deployments for branches and a production deployment for the configured production branch.
-
-The app loads the MediaPipe model and WebAssembly runtime from `public/mediapipe`; Vite copies these assets into the production build. Keep these files in the repository when deploying. Webcam access is available only in a secure context, so use the HTTPS Vercel URL and grant camera permission in the browser. The Mouse Fallback mode can be used without a webcam.
-
-Before deploying, you can verify the production build locally:
-
-```bash
-npm ci
-npm run build
-npm run preview
-```
+Open the local URL printed by Vite (typically `http://localhost:5173`) in your browser. Webcam access requires `localhost` or `https://` secure context
 
 ---
 
