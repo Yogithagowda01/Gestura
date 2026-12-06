@@ -62,7 +62,7 @@ export function OnboardingTutorial() {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="holo-panel relative w-full max-w-3xl rounded-2xl p-6"
+        className="holo-panel holo-scroll relative max-h-[calc(100vh-2rem)] w-full max-w-3xl overflow-y-auto rounded-2xl p-6"
       >
         <div className="mb-4 flex items-center justify-between border-b border-cyan-500/25 pb-3">
           <div>

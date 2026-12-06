@@ -14,6 +14,7 @@ export const GestureKind = {
   SWIPE_RIGHT: 'SWIPE_RIGHT',
   HAND_ROTATE: 'HAND_ROTATE',
   CLOSED_FIST: 'CLOSED_FIST',
+  THUMBS_DOWN: 'THUMBS_DOWN',
 } as const
 
 export type GestureKind = (typeof GestureKind)[keyof typeof GestureKind]
@@ -68,6 +69,13 @@ export interface GestureResult {
   swipeDirection: 'left' | 'right' | null
   /** Discrete open-palm trigger (debounced, does not repeat while held) */
   openPalmTriggered: boolean
+  /** Discrete thumbs-down trigger (debounced, does not repeat while held) */
+  thumbsDownTriggered: boolean
+  /**
+   * True while the thumb is closing on the index tip.
+   * The cursor should hold its aim point so the pinch lands on the targeted control.
+   */
+  aimLocked: boolean
   /** Computed geometric metrics */
   metrics: GestureFrameMetrics | null
 }

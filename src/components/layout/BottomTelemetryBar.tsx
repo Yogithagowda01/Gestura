@@ -9,22 +9,22 @@ const GESTURE_META: Record<
 > = {
   [GestureKind.NONE]: {
     label: 'NO GESTURE',
-    hint: 'Point index finger to aim cursor, or show open palm to open navigation.',
+    hint: 'Point with your index finger. The cursor highlights the control it can select.',
     badgeClass: 'border-slate-500/40 bg-slate-800/60 text-slate-300',
   },
   [GestureKind.OPEN_PALM]: {
     label: 'OPEN PALM',
-    hint: 'Navigation opened. Swipe left/right to switch 3D objects, or tilt palm to rotate.',
+    hint: 'Navigation summoned. Swipe sideways to switch the option or object under the cursor.',
     badgeClass: 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200',
   },
   [GestureKind.INDEX_POINT]: {
     label: 'INDEX POINT',
-    hint: 'Moving virtual cursor. Pinch thumb + index to select UI or grab 3D scene.',
+    hint: 'Cursor is tracking. Pinch thumb and index to activate the highlighted control.',
     badgeClass: 'border-sky-400/60 bg-sky-500/20 text-sky-200',
   },
   [GestureKind.PINCH]: {
-    label: 'PINCH LOCK',
-    hint: 'Pinch active — dragging over 3D space rotates model; over UI triggers control.',
+    label: 'PINCH SELECT',
+    hint: 'Selection locked. Release to finish, or keep pinching a slider to scrub it.',
     badgeClass: 'border-emerald-400/65 bg-emerald-500/20 text-emerald-200',
   },
   [GestureKind.TWO_FINGER_ZOOM]: {
@@ -34,12 +34,12 @@ const GESTURE_META: Record<
   },
   [GestureKind.SWIPE_LEFT]: {
     label: 'SWIPE LEFT',
-    hint: 'Switched to previous 3D holographic target.',
+    hint: 'Moved to the previous object, panel, or option in the targeted group.',
     badgeClass: 'border-fuchsia-400/65 bg-fuchsia-500/20 text-fuchsia-200',
   },
   [GestureKind.SWIPE_RIGHT]: {
     label: 'SWIPE RIGHT',
-    hint: 'Switched to next 3D holographic target.',
+    hint: 'Moved to the next object, panel, or option in the targeted group.',
     badgeClass: 'border-fuchsia-400/65 bg-fuchsia-500/20 text-fuchsia-200',
   },
   [GestureKind.HAND_ROTATE]: {
@@ -49,8 +49,13 @@ const GESTURE_META: Record<
   },
   [GestureKind.CLOSED_FIST]: {
     label: 'CLOSED FIST (PAUSED)',
-    hint: 'Manipulation paused. Release fist to resume tracking.',
+    hint: 'Manipulation paused. Open the hand to resume tracking.',
     badgeClass: 'border-amber-400/65 bg-amber-500/20 text-amber-200',
+  },
+  [GestureKind.THUMBS_DOWN]: {
+    label: 'THUMBS DOWN',
+    hint: 'Canceled the grab, dialog, or open panel and returned control to the workspace.',
+    badgeClass: 'border-rose-400/65 bg-rose-500/20 text-rose-200',
   },
 }
 
@@ -66,7 +71,10 @@ export function BottomTelemetryBar() {
   const confidencePct = Math.round(gestureConfidence * 100)
 
   return (
-    <footer className="holo-panel pointer-events-auto relative z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-2">
+    <footer
+      data-holo-block="true"
+      className="holo-panel pointer-events-auto relative z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-2"
+    >
       {/* Left: Recognized Gesture + Confidence */}
       <div className="flex items-center gap-3">
         <div

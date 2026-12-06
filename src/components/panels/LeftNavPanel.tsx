@@ -59,7 +59,7 @@ export function LeftNavPanel() {
       closeLabel="Collapse Navigation"
       className="pointer-events-auto w-60"
     >
-      <nav className="space-y-1.5">
+      <nav role="tablist" aria-orientation="vertical" className="space-y-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const active = activeSection === item.id
@@ -67,7 +67,12 @@ export function LeftNavPanel() {
             <button
               key={item.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               data-holo-interactive="true"
+              data-holo-section={item.id}
+              data-holo-swipe-group="nav-sections"
+              data-holo-swipe-mode="apply"
               data-holo-label={item.label}
               onClick={() => setActiveSection(item.id)}
               className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
@@ -100,7 +105,9 @@ export function LeftNavPanel() {
                 key={env.id}
                 type="button"
                 data-holo-interactive="true"
-                data-holo-label={`Env: ${env.name}`}
+                data-holo-swipe-group="nav-environments"
+                data-holo-swipe-mode="apply"
+                data-holo-label={`Environment ${env.name}`}
                 onClick={() => setEnvironmentPreset(env.id)}
                 className={`flex cursor-pointer items-center justify-between rounded-md border px-2.5 py-1.5 text-[11px] transition ${
                   active

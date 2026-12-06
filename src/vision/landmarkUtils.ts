@@ -189,6 +189,44 @@ export function computePalmOrientation(
   return { roll, pitch, yaw }
 }
 
+/**
+ * Thumbs-down: four fingers curled, thumb extended and pointing below the palm.
+ * Returns a confidence score, or null when the posture does not match.
+ */
+export function thumbsDownConfidence(
+  landmarks: LandmarkPoint[],
+  metrics: GestureFrameMetrics,
+): number | null {
+  const ext = metrics.fingerExtensions
+  const fingersCurled =
+    ext.index < 0.42 &&
+    ext.middle < 0.4 &&
+    ext.ring < 0.4 &&
+    ext.pinky < 0.4
+  if (!fingersCurled || ext.thumb < 0.4) return null
+
+  const thumbTip = landmarks[LANDMARK.THUMB_TIP]
+  const thumbIp = landmarks[LANDMARK.THUMB_IP]
+  const thumbMcp = landmarks[LANDMARK.THUMB_MCP]
+  const wrist = landmarks[LANDMARK.WRIST]
+  const indexTip = landmarks[LANDMARK.INDEX_TIP]
+  const middleTip = landmarks[LANDMARK.MIDDLE_TIP]
+
+  const tipBelowKnuckles = thumbTip.y > thumbMcp.y + 0.012 && thumbTip.y > thumbIp.y + 0.006
+  const tipBelowPalm = thumbTip.y > metrics.palmCenter.y + metrics.palmSize * 0.02
+  const tipNotAboveWrist = thumbTip.y > wrist.y - metrics.palmSize * 0.2
+  const clearOfFist =
+    distance2D(thumbTip, indexTip) / metrics.palmSize > 0.5 &&
+    distance2D(thumbTip, middleTip) / metrics.palmSize > 0.48
+
+  if (!tipBelowKnuckles || !tipBelowPalm || !tipNotAboveWrist || !clearOfFist) {
+    return null
+  }
+
+  const drop = (thumbTip.y - metrics.palmCenter.y) / metrics.palmSize
+  return clamp(0.68 + drop * 0.45 + ext.thumb * 0.15, 0.68, 0.97)
+}
+
 export function computeFrameMetrics(
   landmarks: LandmarkPoint[],
 ): GestureFrameMetrics | null {

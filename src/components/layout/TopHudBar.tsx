@@ -48,7 +48,10 @@ export function TopHudBar({ onToggleCamera }: TopHudBarProps) {
         : 'text-amber-300 border-amber-400/40 bg-amber-500/10'
 
   return (
-    <header className="holo-panel pointer-events-auto relative z-30 flex items-center justify-between gap-3 rounded-xl px-4 py-2">
+    <header
+      data-holo-block="true"
+      className="holo-panel pointer-events-auto relative z-30 flex items-center justify-between gap-3 rounded-xl px-4 py-2"
+    >
       {/* Left: Brand & System Identity */}
       <div className="flex items-center gap-3">
         <div className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-400/50 bg-cyan-500/15">
@@ -56,11 +59,11 @@ export function TopHudBar({ onToggleCamera }: TopHudBarProps) {
           <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
         </div>
         <div>
-          <h1 className="font-display text-sm font-bold tracking-[0.2em] text-cyan-100 uppercase">
-            AETHER <span className="text-cyan-400">//</span> HOLO-OS
+          <h1 className="font-display text-sm font-bold tracking-[0.28em] text-cyan-100 uppercase">
+            GESTURA
           </h1>
           <p className="font-mono-hud text-[10px] tracking-wider text-cyan-400/75 uppercase">
-            Spatial Gesture Control Workspace
+            Touchless Spatial Workspace
           </p>
         </div>
       </div>

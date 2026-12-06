@@ -82,11 +82,18 @@
     transform 150ms ease;
 }
 
-[data-holo-interactive='true'][data-holo-hover='true'] {
-  border-color: rgba(56, 239, 255, 0.9) !important;
+[data-holo-interactive='true'][data-holo-hover='true'],
+[data-holo-interactive='true'][data-holo-focus='true'] {
+  border-color: rgba(165, 243, 252, 0.98) !important;
   box-shadow:
-    0 0 18px rgba(34, 211, 238, 0.45),
-    inset 0 0 12px rgba(34, 211, 238, 0.2) !important;
+    0 0 0 1px rgba(103, 232, 249, 0.9),
+    0 0 22px rgba(34, 211, 238, 0.72),
+    inset 0 0 14px rgba(34, 211, 238, 0.28) !important;
+}
+
+[data-holo-interactive='true'][data-holo-focus='true'] {
+  outline: 2px solid rgba(165, 243, 252, 0.95);
+  outline-offset: 3px;
 }
 
 [data-holo-interactive='true'][data-holo-pressed='true'] {

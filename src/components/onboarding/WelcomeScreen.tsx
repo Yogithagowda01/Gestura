@@ -65,10 +65,10 @@ export function WelcomeScreen({
             </div>
             <div>
               <p className="font-mono-hud text-[11px] tracking-[0.25em] text-cyan-400 uppercase">
-                Spatial Computing Prototype
+                Touchless Spatial Workspace
               </p>
-              <h1 className="font-display text-2xl font-bold tracking-wider text-white sm:text-3xl">
-                AETHER HOLOGRAPHIC OS
+              <h1 className="font-display text-3xl font-bold tracking-[0.28em] text-white sm:text-4xl">
+                GESTURA
               </h1>
             </div>
           </div>
@@ -83,7 +83,7 @@ export function WelcomeScreen({
                     : 'bg-emerald-400'
               }`}
             />
-            <span>{isBooting ? 'BOOTING...' : `CAM: ${cameraStatus.toUpperCase()}`}</span>
+            <span>{isBooting ? 'LOADING GESTURA' : `CAM: ${cameraStatus.toUpperCase()}`}</span>
           </div>
         </div>
 
@@ -163,7 +163,7 @@ export function WelcomeScreen({
             {isBooting ? (
               <>
                 <Sparkles className="h-4 w-4 animate-spin" />
-                <span>Initializing Vision & 3D Scene...</span>
+                <span>Loading GESTURA...</span>
               </>
             ) : (
               <>

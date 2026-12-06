@@ -58,7 +58,7 @@ export const HOLO_OBJECTS: Record<HoloObjectId, HoloObjectMetadata> = {
   },
   mechanical: {
     id: 'mechanical',
-    name: 'Aether Mk-IV Reactor',
+    name: 'Gestura Mk-IV Reactor',
     category: 'Mechanical Assembly',
     description:
       'Precision-engineered turbine and plasma containment assembly with interlocking gear rings and radial fins.',
@@ -77,6 +77,22 @@ export const HOLO_OBJECT_ORDER: HoloObjectId[] = [
   'molecule',
   'mechanical',
 ]
+
+export const WORKSPACE_SECTIONS: WorkspaceSection[] = [
+  'explorer',
+  'dashboard',
+  'library',
+  'settings',
+  'guide',
+]
+
+export const SECTION_LABELS: Record<WorkspaceSection, string> = {
+  explorer: '3D Explorer',
+  dashboard: 'System Dashboard',
+  library: 'Object Library',
+  settings: 'Interaction Settings',
+  guide: 'Gesture Guide',
+}
 
 export const ENVIRONMENT_PRESETS: Array<{
   id: EnvironmentPreset
@@ -149,6 +165,7 @@ export interface InteractionState {
   setFps: (fps: number) => void
 
   setActiveSection: (section: WorkspaceSection) => void
+  cycleSection: (direction: 1 | -1) => void
   setLeftNavOpen: (open: boolean) => void
   toggleLeftNav: () => void
   setRightInspectorOpen: (open: boolean) => void
@@ -216,6 +233,16 @@ export const useInteractionStore = create<InteractionState>((set) => ({
   setFps: (fps) => set({ fps }),
 
   setActiveSection: (activeSection) => set({ activeSection }),
+  cycleSection: (direction) =>
+    set((state) => {
+      const idx = WORKSPACE_SECTIONS.indexOf(state.activeSection)
+      const nextIdx =
+        (idx + direction + WORKSPACE_SECTIONS.length) % WORKSPACE_SECTIONS.length
+      return {
+        activeSection: WORKSPACE_SECTIONS[nextIdx],
+        leftNavOpen: true,
+      }
+    }),
   setLeftNavOpen: (leftNavOpen) => set({ leftNavOpen }),
   toggleLeftNav: () => set((state) => ({ leftNavOpen: !state.leftNavOpen })),
   setRightInspectorOpen: (rightInspectorOpen) => set({ rightInspectorOpen }),

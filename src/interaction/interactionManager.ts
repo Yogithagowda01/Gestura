@@ -1,4 +1,9 @@
-import { useInteractionStore } from '../store/interactionStore'
+import {
+  HOLO_OBJECTS,
+  HOLO_OBJECT_ORDER,
+  SECTION_LABELS,
+  useInteractionStore,
+} from '../store/interactionStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { clamp } from '../utils/smoothing'
 import { GestureRecognizer } from '../vision/gestureRecognizer'
@@ -35,6 +40,7 @@ export class InteractionManager {
   private lastReportedGesture: GestureKind = GestureKind.NONE
   private lastReportedHandDetected = false
   private lastHoverLabel: string | null = null
+  private mouseFallbackActive = false
 
   private calibrationSamples: Array<{ x: number; y: number; palmSize: number }> = []
   private latestFrame: HandTrackingFrame | null = null
@@ -90,6 +96,7 @@ export class InteractionManager {
       zoomDelta: 0,
       lastSyncAt: 0,
     }
+    this.mouseFallbackActive = false
   }
 
   processFrame(frame: HandTrackingFrame): void {
@@ -98,13 +105,48 @@ export class InteractionManager {
     const settings = useSettingsStore.getState()
     const store = useInteractionStore.getState()
 
-    // In mouse fallback mode, ignore webcam gesture triggers while still letting preview draw if enabled
+    // Keep the preview live in mouse mode, but release any stale gesture interaction.
     if (settings.mouseFallbackMode) {
+      if (!this.mouseFallbackActive) {
+        this.reset()
+        this.latestFrame = frame
+        this.mouseFallbackActive = true
+        this.calibrationSamples = []
+        store.setCalibrating(false)
+        store.setIsGrabbing3D(false)
+        store.setHoveredElementLabel(null)
+        store.setTrackingTelemetry({
+          trackingStatus: 'idle',
+          handDetected: false,
+          handedness: 'Unknown',
+          currentGesture: GestureKind.NONE,
+          gestureConfidence: 0,
+          isPausedByFist: false,
+        })
+        this.lastReportedGesture = GestureKind.NONE
+        this.lastReportedHandDetected = false
+        this.lastHoverLabel = null
+      }
+
+      const cursorState = this.cursorController.updateFromLandmark(
+        null,
+        settings.calibration,
+        settings.pointerSensitivity,
+        settings.cursorSmoothing,
+        false,
+        false,
+        false,
+        false,
+      )
+      for (const listener of this.cursorListeners) {
+        listener(cursorState)
+      }
       for (const listener of this.frameListeners) {
         listener(frame, GestureKind.NONE)
       }
       return
     }
+    this.mouseFallbackActive = false
 
     const gestureResult = this.recognizer.process(frame, settings.gestureSensitivity)
 
@@ -137,13 +179,16 @@ export class InteractionManager {
       }
     }
 
-    // Pinch start / release interaction routing
-    if (gestureResult.pinchJustStarted) {
+    const canceling = gestureResult.gesture === GestureKind.THUMBS_DOWN
+
+    // Thumbs down releases the current grab, dialog, or panel before a pinch can fire.
+    if (gestureResult.thumbsDownTriggered) {
+      this.cancelCurrentInteraction()
+    } else if (gestureResult.pinchJustStarted) {
       const hit = this.cursorController.handlePinchStart()
-      if (hit.hitUI) {
-        store.setIsGrabbing3D(false)
-      } else {
-        store.setIsGrabbing3D(true)
+      store.setIsGrabbing3D(!hit.hitUI)
+      if (hit.hitUI && hit.label) {
+        store.pushToast(`Selected: ${hit.label}`)
       }
     } else if (gestureResult.pinchJustReleased) {
       this.cursorController.handlePinchRelease()
@@ -152,14 +197,24 @@ export class InteractionManager {
       }
     }
 
+    if (!gestureResult.thumbsDownTriggered && gestureResult.swipeDirection) {
+      this.handleSwipe(gestureResult.swipeDirection === 'right' ? 1 : -1)
+    }
+
     const indexTip: LandmarkPoint | null =
       frame.handDetected && frame.smoothedLandmarks.length >= 21
         ? frame.smoothedLandmarks[8]
         : null
 
     const isPaused = gestureResult.gesture === GestureKind.CLOSED_FIST
+    const poseMovesCursor =
+      gestureResult.gesture === GestureKind.INDEX_POINT ||
+      gestureResult.gesture === GestureKind.PINCH ||
+      gestureResult.gesture === GestureKind.NONE
+    const allowMove =
+      poseMovesCursor && (!gestureResult.aimLocked || this.cursorController.isScrubbingSlider())
 
-    // Update virtual cursor (uses index fingertip)
+    // Index fingertip drives the cursor. Pinch approach locks the aim point.
     const cursorState = this.cursorController.updateFromLandmark(
       indexTip,
       settings.calibration,
@@ -167,6 +222,8 @@ export class InteractionManager {
       settings.cursorSmoothing,
       gestureResult.isPinching,
       isPaused,
+      allowMove,
+      canceling,
     )
 
     for (const listener of this.cursorListeners) {
@@ -209,6 +266,100 @@ export class InteractionManager {
         gestureConfidence: Math.round(gestureResult.confidence * 100) / 100,
       })
     }
+  }
+
+  private cancelCurrentInteraction(): void {
+    const store = useInteractionStore.getState()
+    const wasCalibrating = store.calibrating
+    const wasGrabbing = store.isGrabbing3D || this.cursorController.isScrubbingSlider()
+    const onboardingOpen = store.onboardingOpen
+    const section = store.activeSection
+
+    this.calibrationSamples = []
+    store.setCalibrating(false)
+    this.cursorController.releaseInteraction()
+    store.setIsGrabbing3D(false)
+    this.transformBuffer.rotationDeltaX = 0
+    this.transformBuffer.rotationDeltaY = 0
+    this.transformBuffer.rotationDeltaZ = 0
+    this.transformBuffer.zoomDelta = 0
+
+    if (wasCalibrating) {
+      store.pushToast('Calibration cancelled (Thumbs down)')
+      return
+    }
+    if (onboardingOpen) {
+      useSettingsStore.getState().setOnboardingCompleted(true)
+      store.setOnboardingOpen(false)
+      store.pushToast('Tutorial dismissed (Thumbs down)')
+      return
+    }
+    if (wasGrabbing) {
+      store.pushToast('Interaction released (Thumbs down)')
+      return
+    }
+    if (section !== 'explorer') {
+      store.setActiveSection('explorer')
+      store.pushToast('Returned to 3D Explorer (Thumbs down)')
+      return
+    }
+    store.pushToast('Interaction released (Thumbs down)')
+  }
+
+  private handleSwipe(direction: 1 | -1): void {
+    const store = useInteractionStore.getState()
+    const hover = this.cursorController.getHoveredElement()
+
+    if (hover instanceof HTMLInputElement && hover.type === 'range') {
+      this.cursorController.nudgeSlider(hover, direction)
+      store.pushToast(`${direction > 0 ? 'Increased' : 'Decreased'} ${hover.dataset.holoLabel ?? 'slider'}`)
+      return
+    }
+
+    if (hover?.dataset.holoSwipe === 'objects') {
+      this.cycleObjectWithFeedback(direction)
+      return
+    }
+
+    const group = this.cursorController.cycleSwipeGroup(direction)
+    if (group.absorbed) {
+      store.pushToast(group.label ? `Switched: ${group.label}` : 'Switched option')
+      return
+    }
+
+    if (hover) return
+
+    if (store.activeSection === 'explorer' || store.activeSection === 'library') {
+      this.cycleObjectWithFeedback(direction)
+      return
+    }
+
+    store.cycleSection(direction)
+    const next = useInteractionStore.getState().activeSection
+    const navItem = document.querySelector<HTMLElement>(`[data-holo-section="${next}"]`)
+    if (navItem) this.cursorController.pinToElement(navItem, false)
+    store.pushToast(`Panel: ${SECTION_LABELS[next]}`)
+  }
+
+  private cycleObjectWithFeedback(direction: 1 | -1): void {
+    const store = useInteractionStore.getState()
+    const section = store.activeSection
+    store.cycleObject(direction)
+    const nextId = useInteractionStore.getState().selectedObjectId
+    const index = HOLO_OBJECT_ORDER.indexOf(nextId) + 1
+    store.pushToast(
+      `Object ${index}/${HOLO_OBJECT_ORDER.length}: ${HOLO_OBJECTS[nextId].name}`,
+    )
+
+    if (section === 'library') {
+      const card = document.querySelector<HTMLElement>(`[data-holo-object="${nextId}"]`)
+      if (card) this.cursorController.pinToElement(card, false)
+      return
+    }
+
+    const anchor = document.querySelector<HTMLElement>('[data-holo-object-anchor="true"]')
+    if (anchor) this.cursorController.pinToElement(anchor, false)
+    else this.cursorController.flashQuery(`[data-holo-object="${nextId}"]`)
   }
 }
 
