@@ -6,20 +6,22 @@ It shows 3D objects, a virtual cursor, and easy-to-use control panels. It does n
 
 ## What You Can Do
 
+- Point at individual skull bones, teeth, and brain structures with your index finger or mouse
+- Select anatomical structures with a pinch gesture or click
+- Explore exploded-view bone separation and brain hemisphere separation sliders
+- Switch Brain viewing modes (Whole Brain, Right Half, Left Half), selection modes (Lobes / Individual Parts), and Lobe Color coding
 - Move the cursor with your index finger
-- Select items with a pinch gesture
 - Open and use the navigation panel
-- Zoom and rotate 3D objects
-- Change objects, settings, and 3D environments
+- Zoom and rotate 3D models and objects
+- Change modes (`SKULL`, `BRAIN`, `3D OBJECTS`), settings, and 3D environments
 - Pause hand control with a closed fist
 - Use mouse controls when a webcam is not available
 
-GESTURA also includes several 3D objects:
+GESTURA includes interactive 3D anatomical models and holographic objects:
 
-- Earth globe
-- Geometric icosahedron
-- Molecular lattice
-- Mechanical turbine
+- **Skull Explorer** (`gestura_skull.glb` — 50 selectable bones and teeth with exploded view)
+- **Brain Explorer** (`gestura_brain.glb` — 46 selectable regions across lobes, cerebellum, brainstem, and deep structures)
+- **3D Objects:** Earth globe, geometric icosahedron, molecular lattice, and mechanical turbine
 
 ## Technologies Used
 
@@ -50,13 +52,16 @@ Video is processed locally in the browser. GESTURA does not upload webcam record
 ## Project Structure
 
 ```text
+public/
+└── models/          # 3D anatomical GLB assets (skull & brain)
 src/
-├── components/      # User interface panels and screens
+├── components/      # User interface panels, overlays, and screens
+├── data/            # Anatomical metadata and descriptions
 ├── hooks/           # Camera and hand-tracking hooks
 ├── interaction/     # Gesture actions and cursor control
 ├── services/        # Webcam connection
 ├── store/           # App settings and state
-├── three/           # 3D scene and 3D objects
+├── three/           # 3D scene, raycaster, skull, brain, and objects
 ├── utils/           # Coordinate and smoothing helpers
 └── vision/          # Hand tracking and gesture recognition
 ```
