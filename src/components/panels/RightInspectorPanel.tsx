@@ -22,8 +22,16 @@ function radToDeg(rad: number): number {
 export function RightInspectorPanel() {
   const rightInspectorOpen = useInteractionStore((s) => s.rightInspectorOpen)
   const setRightInspectorOpen = useInteractionStore((s) => s.setRightInspectorOpen)
+  const explorerMode = useInteractionStore((s) => s.explorerMode)
   const selectedObjectId = useInteractionStore((s) => s.selectedObjectId)
   const objectTransforms = useInteractionStore((s) => s.objectTransforms)
+  const anatomyTransforms = useInteractionStore((s) => s.anatomyTransforms)
+  const skullHoveredPart = useInteractionStore((s) => s.skullHoveredPart)
+  const skullSelectedPart = useInteractionStore((s) => s.skullSelectedPart)
+  const setSkullSelectedPart = useInteractionStore((s) => s.setSkullSelectedPart)
+  const brainHoveredPart = useInteractionStore((s) => s.brainHoveredPart)
+  const brainSelectedPart = useInteractionStore((s) => s.brainSelectedPart)
+  const setBrainSelectedPart = useInteractionStore((s) => s.setBrainSelectedPart)
   const cycleObject = useInteractionStore((s) => s.cycleObject)
   const updateSelectedTransform = useInteractionStore(
     (s) => s.updateSelectedTransform,
@@ -48,62 +56,145 @@ export function RightInspectorPanel() {
     )
   }
 
+  const isAnatomy = explorerMode === 'skull' || explorerMode === 'brain'
   const meta = HOLO_OBJECTS[selectedObjectId]
-  const transform = objectTransforms[selectedObjectId]
+  const transform = isAnatomy
+    ? anatomyTransforms[explorerMode]
+    : objectTransforms[selectedObjectId]
+
+  const activeHovered =
+    explorerMode === 'skull'
+      ? skullHoveredPart
+      : explorerMode === 'brain'
+        ? brainHoveredPart
+        : null
+  const activeSelected =
+    explorerMode === 'skull'
+      ? skullSelectedPart
+      : explorerMode === 'brain'
+        ? brainSelectedPart
+        : null
+  const displayedAnatomy = activeHovered ?? activeSelected
+  const selectionStatus = activeHovered
+    ? 'Pointing'
+    : activeSelected
+      ? 'Selected'
+      : 'Standby'
 
   return (
     <HoloPanel
-      title="Object Inspector"
-      subtitle={meta.category}
+      title={
+        explorerMode === 'skull'
+          ? 'Skull Inspector'
+          : explorerMode === 'brain'
+            ? 'Brain Inspector'
+            : 'Object Inspector'
+      }
+      subtitle={
+        explorerMode === 'skull'
+          ? 'Anatomical Cranium'
+          : explorerMode === 'brain'
+            ? 'Anatomical Encephalon'
+            : meta.category
+      }
       icon={<Crosshair className="h-4 w-4" />}
       onClose={() => setRightInspectorOpen(false)}
       closeLabel="Collapse Inspector"
       className="pointer-events-auto w-72 max-h-full"
     >
-      {/* Target Header + Switcher */}
-      <div className="rounded-lg border border-cyan-500/25 bg-slate-950/60 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono-hud text-[10px] tracking-wider text-cyan-400 uppercase">
-            Active Projection
-          </span>
-          {isGrabbing3D && (
-            <span className="font-mono-hud rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300 uppercase">
-              Pinch Grab
+      {/* Target Header: Anatomical Part Info OR 3D Object Switcher */}
+      {isAnatomy ? (
+        <div className="rounded-lg border border-cyan-500/25 bg-slate-950/60 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono-hud text-[10px] tracking-wider text-cyan-400 uppercase">
+              {displayedAnatomy?.category ??
+                (explorerMode === 'skull' ? 'Skull Structure' : 'Brain Structure')}
             </span>
+            <span
+              className={`font-mono-hud rounded px-1.5 py-0.5 text-[9px] uppercase ${
+                selectionStatus === 'Selected'
+                  ? 'bg-cyan-500/25 text-cyan-200'
+                  : selectionStatus === 'Pointing'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-slate-800/80 text-slate-400'
+              }`}
+            >
+              {selectionStatus}
+            </span>
+          </div>
+          <h3 className="font-display mt-1.5 text-sm font-semibold text-white">
+            {displayedAnatomy
+              ? displayedAnatomy.displayName
+              : explorerMode === 'skull'
+                ? 'Point at a Skull Bone'
+                : 'Point at a Brain Region'}
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-cyan-100/75">
+            {displayedAnatomy
+              ? displayedAnatomy.description
+              : 'Use index finger or mouse cursor to highlight and pinch or click to select an anatomical structure.'}
+          </p>
+          {activeSelected && (
+            <button
+              type="button"
+              data-holo-interactive="true"
+              data-holo-label="Clear Selection"
+              onClick={() =>
+                explorerMode === 'skull'
+                  ? setSkullSelectedPart(null)
+                  : setBrainSelectedPart(null)
+              }
+              className="mt-2.5 w-full cursor-pointer rounded-md border border-cyan-500/30 bg-slate-900/70 py-1 text-[11px] text-cyan-200 hover:border-cyan-400"
+            >
+              Clear Selection
+            </button>
           )}
         </div>
-        <h3 className="font-display mt-1 text-sm font-semibold text-white">
-          {meta.name}
-        </h3>
-        <p className="mt-1 text-xs leading-relaxed text-cyan-100/75">
-          {meta.description}
-        </p>
+      ) : (
+        <div className="rounded-lg border border-cyan-500/25 bg-slate-950/60 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono-hud text-[10px] tracking-wider text-cyan-400 uppercase">
+              Active Projection
+            </span>
+            {isGrabbing3D && (
+              <span className="font-mono-hud rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] text-emerald-300 uppercase">
+                Pinch Grab
+              </span>
+            )}
+          </div>
+          <h3 className="font-display mt-1 text-sm font-semibold text-white">
+            {meta.name}
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-cyan-100/75">
+            {meta.description}
+          </p>
 
-        <div className="mt-2.5 flex items-center gap-2">
-          <button
-            type="button"
-            data-holo-interactive="true"
-            data-holo-swipe-group="inspector-controls"
-            data-holo-label="Previous Model"
-            onClick={() => cycleObject(-1)}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-cyan-500/30 bg-slate-900/70 py-1.5 text-xs text-cyan-200 hover:border-cyan-400"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            <span>Prev</span>
-          </button>
-          <button
-            type="button"
-            data-holo-interactive="true"
-            data-holo-swipe-group="inspector-controls"
-            data-holo-label="Next Model"
-            onClick={() => cycleObject(1)}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-cyan-500/30 bg-slate-900/70 py-1.5 text-xs text-cyan-200 hover:border-cyan-400"
-          >
-            <span>Next</span>
-            <ChevronRight className="h-3.5 w-3.5" />
-          </button>
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              data-holo-interactive="true"
+              data-holo-swipe-group="inspector-controls"
+              data-holo-label="Previous Model"
+              onClick={() => cycleObject(-1)}
+              className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-cyan-500/30 bg-slate-900/70 py-1.5 text-xs text-cyan-200 hover:border-cyan-400"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>Prev</span>
+            </button>
+            <button
+              type="button"
+              data-holo-interactive="true"
+              data-holo-swipe-group="inspector-controls"
+              data-holo-label="Next Model"
+              onClick={() => cycleObject(1)}
+              className="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border border-cyan-500/30 bg-slate-900/70 py-1.5 text-xs text-cyan-200 hover:border-cyan-400"
+            >
+              <span>Next</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Rotation Telemetry & Controls */}
       <div className="mt-3 rounded-lg border border-cyan-500/20 bg-slate-950/50 p-3">
@@ -208,23 +299,25 @@ export function RightInspectorPanel() {
         </div>
       </div>
 
-      {/* Object Properties */}
-      <div className="mt-3 space-y-1.5 rounded-lg border border-cyan-500/20 bg-slate-950/45 p-3">
-        <p className="font-mono-hud mb-1 text-[10px] tracking-wider text-cyan-400 uppercase">
-          Object Telemetry
-        </p>
-        {meta.specs.map((spec) => (
-          <div
-            key={spec.label}
-            className="flex items-center justify-between gap-2 text-xs"
-          >
-            <span className="text-cyan-100/65">{spec.label}</span>
-            <span className="font-mono-hud text-[11px] text-cyan-200">
-              {spec.value}
-            </span>
-          </div>
-        ))}
-      </div>
+      {/* Object Properties (shown in 3D Objects mode) */}
+      {!isAnatomy && (
+        <div className="mt-3 space-y-1.5 rounded-lg border border-cyan-500/20 bg-slate-950/45 p-3">
+          <p className="font-mono-hud mb-1 text-[10px] tracking-wider text-cyan-400 uppercase">
+            Object Telemetry
+          </p>
+          {meta.specs.map((spec) => (
+            <div
+              key={spec.label}
+              className="flex items-center justify-between gap-2 text-xs"
+            >
+              <span className="text-cyan-100/65">{spec.label}</span>
+              <span className="font-mono-hud text-[11px] text-cyan-200">
+                {spec.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Reset Transform */}
       <button

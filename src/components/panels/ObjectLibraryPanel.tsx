@@ -21,6 +21,7 @@ export function ObjectLibraryPanel() {
   const environmentPreset = useInteractionStore((s) => s.environmentPreset)
   const setEnvironmentPreset = useInteractionStore((s) => s.setEnvironmentPreset)
   const setActiveSection = useInteractionStore((s) => s.setActiveSection)
+  const setExplorerMode = useInteractionStore((s) => s.setExplorerMode)
 
   return (
     <HoloPanel
@@ -47,6 +48,7 @@ export function ObjectLibraryPanel() {
               data-holo-label={`Load ${item.name}`}
               onClick={() => {
                 selectObject(id)
+                setExplorerMode('objects')
                 setActiveSection('explorer')
               }}
               className={`flex cursor-pointer flex-col justify-between rounded-xl border p-3.5 text-left transition ${

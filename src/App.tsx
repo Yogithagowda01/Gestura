@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { VirtualCursor } from './components/cursor/VirtualCursor'
+import { AnatomyExplorerOverlay } from './components/explorer/AnatomyExplorerOverlay'
 import { CameraPreview } from './components/holographic/CameraPreview'
 import { BottomTelemetryBar } from './components/layout/BottomTelemetryBar'
 import { TopHudBar } from './components/layout/TopHudBar'
@@ -69,6 +70,8 @@ export function App() {
 
           {/* Center Stage (unobstructed in 3D Explorer, or hosts active overlay panel) */}
           <div className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center px-2">
+            <AnatomyExplorerOverlay />
+
             {/* Live Gesture / Action Feedback Toast */}
             <AnimatePresence>
               {(lastActionToast || calibrating) && (

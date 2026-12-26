@@ -186,9 +186,20 @@ export class InteractionManager {
       this.cancelCurrentInteraction()
     } else if (gestureResult.pinchJustStarted) {
       const hit = this.cursorController.handlePinchStart()
-      store.setIsGrabbing3D(!hit.hitUI)
-      if (hit.hitUI && hit.label) {
-        store.pushToast(`Selected: ${hit.label}`)
+      if (hit.hitUI) {
+        store.setIsGrabbing3D(false)
+        if (hit.label) {
+          store.pushToast(`Selected: ${hit.label}`)
+        }
+      } else {
+        const selectedAnatomy =
+          store.activeSection === 'explorer' && store.explorerMode !== 'objects'
+            ? store.selectHoveredAnatomyPart()
+            : null
+        store.setIsGrabbing3D(!selectedAnatomy)
+        if (selectedAnatomy) {
+          store.pushToast(`Selected: ${selectedAnatomy.displayName}`)
+        }
       }
     } else if (gestureResult.pinchJustReleased) {
       this.cursorController.handlePinchRelease()
@@ -247,7 +258,11 @@ export class InteractionManager {
     const hoverChanged = cursorState.hoverLabel !== this.lastHoverLabel
     if (hoverChanged) {
       this.lastHoverLabel = cursorState.hoverLabel
-      store.setHoveredElementLabel(cursorState.hoverLabel)
+      if (cursorState.hoverLabel || store.explorerMode === 'objects') {
+        store.setHoveredElementLabel(cursorState.hoverLabel)
+      } else if (!store.skullHoveredPart && !store.brainHoveredPart) {
+        store.setHoveredElementLabel(null)
+      }
     }
 
     const gestureChanged = gestureResult.gesture !== this.lastReportedGesture
@@ -329,7 +344,10 @@ export class InteractionManager {
 
     if (hover) return
 
-    if (store.activeSection === 'explorer' || store.activeSection === 'library') {
+    if (
+      (store.activeSection === 'explorer' && store.explorerMode === 'objects') ||
+      store.activeSection === 'library'
+    ) {
       this.cycleObjectWithFeedback(direction)
       return
     }

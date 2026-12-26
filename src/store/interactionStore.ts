@@ -2,9 +2,13 @@ import { create } from 'zustand'
 import { GestureKind } from '../vision/gestureTypes'
 import type { CameraStatus, TrackingStatus } from '../vision/gestureTypes'
 import type { CameraDeviceInfo } from '../services/cameraService'
+import type { AnatomyHitInfo } from '../data/anatomyMetadata'
 
 export type AppPhase = 'welcome' | 'initializing' | 'workspace'
 export type WorkspaceSection = 'explorer' | 'dashboard' | 'library' | 'settings' | 'guide'
+export type ExplorerMode = 'skull' | 'brain' | 'objects'
+export type BrainSelectionMode = 'lobes' | 'parts'
+export type BrainViewingMode = 'whole' | 'right' | 'left'
 export type HoloObjectId = 'earth' | 'geometric' | 'molecule' | 'mechanical'
 export type EnvironmentPreset = 'deep-space' | 'cyber-grid' | 'orbital-lab'
 
@@ -137,11 +141,24 @@ export interface InteractionState {
   fps: number
 
   activeSection: WorkspaceSection
+  explorerMode: ExplorerMode
   leftNavOpen: boolean
   rightInspectorOpen: boolean
   selectedObjectId: HoloObjectId
   environmentPreset: EnvironmentPreset
   objectTransforms: Record<HoloObjectId, ObjectTransformState>
+  anatomyTransforms: Record<'skull' | 'brain', ObjectTransformState>
+
+  skullSeparateBones: number
+  skullHoveredPart: AnatomyHitInfo | null
+  skullSelectedPart: AnatomyHitInfo | null
+
+  brainSelectionMode: BrainSelectionMode
+  brainViewingMode: BrainViewingMode
+  brainSeparateHemispheres: number
+  brainLobeColorEnabled: boolean
+  brainHoveredPart: AnatomyHitInfo | null
+  brainSelectedPart: AnatomyHitInfo | null
 
   onboardingOpen: boolean
   calibrating: boolean
@@ -165,6 +182,7 @@ export interface InteractionState {
   setFps: (fps: number) => void
 
   setActiveSection: (section: WorkspaceSection) => void
+  setExplorerMode: (mode: ExplorerMode) => void
   cycleSection: (direction: 1 | -1) => void
   setLeftNavOpen: (open: boolean) => void
   toggleLeftNav: () => void
@@ -183,6 +201,18 @@ export interface InteractionState {
   setOnboardingOpen: (open: boolean) => void
   setCalibrating: (calibrating: boolean) => void
   pushToast: (message: string) => void
+
+  setSkullSeparateBones: (value: number) => void
+  setSkullHoveredPart: (part: AnatomyHitInfo | null) => void
+  setSkullSelectedPart: (part: AnatomyHitInfo | null) => void
+
+  setBrainSelectionMode: (mode: BrainSelectionMode) => void
+  setBrainViewingMode: (mode: BrainViewingMode) => void
+  setBrainSeparateHemispheres: (value: number) => void
+  setBrainLobeColorEnabled: (enabled: boolean) => void
+  setBrainHoveredPart: (part: AnatomyHitInfo | null) => void
+  setBrainSelectedPart: (part: AnatomyHitInfo | null) => void
+  selectHoveredAnatomyPart: () => AnatomyHitInfo | null
 }
 
 export const useInteractionStore = create<InteractionState>((set) => ({
@@ -206,6 +236,7 @@ export const useInteractionStore = create<InteractionState>((set) => ({
   fps: 0,
 
   activeSection: 'explorer',
+  explorerMode: 'skull',
   leftNavOpen: true,
   rightInspectorOpen: true,
   selectedObjectId: 'earth',
@@ -216,6 +247,21 @@ export const useInteractionStore = create<InteractionState>((set) => ({
     molecule: { ...DEFAULT_OBJECT_TRANSFORM },
     mechanical: { ...DEFAULT_OBJECT_TRANSFORM },
   },
+  anatomyTransforms: {
+    skull: { ...DEFAULT_OBJECT_TRANSFORM },
+    brain: { ...DEFAULT_OBJECT_TRANSFORM },
+  },
+
+  skullSeparateBones: 0,
+  skullHoveredPart: null,
+  skullSelectedPart: null,
+
+  brainSelectionMode: 'lobes',
+  brainViewingMode: 'whole',
+  brainSeparateHemispheres: 0,
+  brainLobeColorEnabled: false,
+  brainHoveredPart: null,
+  brainSelectedPart: null,
 
   onboardingOpen: false,
   calibrating: false,
@@ -233,6 +279,13 @@ export const useInteractionStore = create<InteractionState>((set) => ({
   setFps: (fps) => set({ fps }),
 
   setActiveSection: (activeSection) => set({ activeSection }),
+  setExplorerMode: (explorerMode) =>
+    set({
+      explorerMode,
+      activeSection: 'explorer',
+      skullHoveredPart: null,
+      brainHoveredPart: null,
+    }),
   cycleSection: (direction) =>
     set((state) => {
       const idx = WORKSPACE_SECTIONS.indexOf(state.activeSection)
@@ -269,6 +322,24 @@ export const useInteractionStore = create<InteractionState>((set) => ({
 
   updateSelectedTransform: (updater) =>
     set((state) => {
+      if (state.explorerMode === 'skull' || state.explorerMode === 'brain') {
+        const key = state.explorerMode
+        const current = state.anatomyTransforms[key]
+        const patch = updater(current)
+        return {
+          anatomyTransforms: {
+            ...state.anatomyTransforms,
+            [key]: {
+              rotation: patch.rotation ?? current.rotation,
+              position: patch.position ?? current.position,
+              zoom:
+                patch.zoom !== undefined
+                  ? Math.min(2.4, Math.max(0.45, patch.zoom))
+                  : current.zoom,
+            },
+          },
+        }
+      }
       const id = state.selectedObjectId
       const current = state.objectTransforms[id]
       const patch = updater(current)
@@ -288,16 +359,31 @@ export const useInteractionStore = create<InteractionState>((set) => ({
     }),
 
   resetSelectedTransform: () =>
-    set((state) => ({
-      objectTransforms: {
-        ...state.objectTransforms,
-        [state.selectedObjectId]: {
-          rotation: [...DEFAULT_OBJECT_TRANSFORM.rotation],
-          position: [...DEFAULT_OBJECT_TRANSFORM.position],
-          zoom: DEFAULT_OBJECT_TRANSFORM.zoom,
+    set((state) => {
+      if (state.explorerMode === 'skull' || state.explorerMode === 'brain') {
+        const key = state.explorerMode
+        return {
+          anatomyTransforms: {
+            ...state.anatomyTransforms,
+            [key]: {
+              rotation: [...DEFAULT_OBJECT_TRANSFORM.rotation],
+              position: [...DEFAULT_OBJECT_TRANSFORM.position],
+              zoom: DEFAULT_OBJECT_TRANSFORM.zoom,
+            },
+          },
+        }
+      }
+      return {
+        objectTransforms: {
+          ...state.objectTransforms,
+          [state.selectedObjectId]: {
+            rotation: [...DEFAULT_OBJECT_TRANSFORM.rotation],
+            position: [...DEFAULT_OBJECT_TRANSFORM.position],
+            zoom: DEFAULT_OBJECT_TRANSFORM.zoom,
+          },
         },
-      },
-    })),
+      }
+    }),
 
   setOnboardingOpen: (onboardingOpen) => set({ onboardingOpen }),
   setCalibrating: (calibrating) => set({ calibrating }),
@@ -309,5 +395,34 @@ export const useInteractionStore = create<InteractionState>((set) => ({
         state.lastActionToast?.id === id ? { lastActionToast: null } : state,
       )
     }, 2400)
+  },
+
+  setSkullSeparateBones: (skullSeparateBones) =>
+    set({ skullSeparateBones: Math.min(1, Math.max(0, skullSeparateBones)) }),
+  setSkullHoveredPart: (skullHoveredPart) => set({ skullHoveredPart }),
+  setSkullSelectedPart: (skullSelectedPart) => set({ skullSelectedPart }),
+
+  setBrainSelectionMode: (brainSelectionMode) =>
+    set({ brainSelectionMode, brainHoveredPart: null, brainSelectedPart: null }),
+  setBrainViewingMode: (brainViewingMode) => set({ brainViewingMode }),
+  setBrainSeparateHemispheres: (brainSeparateHemispheres) =>
+    set({ brainSeparateHemispheres: Math.min(1, Math.max(0, brainSeparateHemispheres)) }),
+  setBrainLobeColorEnabled: (brainLobeColorEnabled) => set({ brainLobeColorEnabled }),
+  setBrainHoveredPart: (brainHoveredPart) => set({ brainHoveredPart }),
+  setBrainSelectedPart: (brainSelectedPart) => set({ brainSelectedPart }),
+  selectHoveredAnatomyPart: () => {
+    let selected: AnatomyHitInfo | null = null
+    set((state) => {
+      if (state.explorerMode === 'skull' && state.skullHoveredPart) {
+        selected = state.skullHoveredPart
+        return { skullSelectedPart: state.skullHoveredPart }
+      }
+      if (state.explorerMode === 'brain' && state.brainHoveredPart) {
+        selected = state.brainHoveredPart
+        return { brainSelectedPart: state.brainHoveredPart }
+      }
+      return {}
+    })
+    return selected
   },
 }))
