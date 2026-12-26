@@ -84,7 +84,7 @@ Start the development server:
 npm run dev
 ```
 
-Open the address shown in the terminal, usually `http://localhost:5173`.
+Open the local URL printed by Vite (typically `http://localhost:5173`) in your browser. Webcam access requires `localhost` or `https://` secure context.
 
 Build the project:
 
